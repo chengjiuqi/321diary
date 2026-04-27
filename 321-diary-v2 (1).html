@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="321日记">
+<title>321 日记</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:-apple-system,"PingFang SC",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes pop{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
+@keyframes confetti{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(150px) rotate(720deg);opacity:0}}
+button,textarea,input{font-family:inherit;-webkit-appearance:none;}
+#app{display:flex;flex-direction:column;height:100dvh;max-width:430px;margin:0 auto;background:#f0f7f0;}
+.hdr{flex-shrink:0;position:relative;overflow:hidden;background:linear-gradient(160deg,#1b5e20 0%,#2e7d32 40%,#388e3c 70%,#43a047 100%);min-height:160px;}
+.hdr-sky{position:absolute;inset:0;background:radial-gradient(ellipse at 70% 30%,rgba(255,255,255,.08),transparent 60%);}
+.hdr-content{position:relative;padding:48px 18px 12px;display:flex;align-items:flex-start;justify-content:space-between;}
+.hdr-left{flex:1;}
+.hdr-day{font-size:64px;font-weight:900;color:#fff;line-height:1;text-shadow:0 2px 12px rgba(0,0,0,.3);letter-spacing:-2px;}
+.hdr-month{font-size:13px;font-weight:700;color:rgba(255,255,255,.8);margin-top:2px;letter-spacing:1px;}
+.hdr-weekday{font-size:11px;color:rgba(255,255,255,.65);margin-top:1px;}
+.hdr-streak{padding:5px 12px;border-radius:20px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35);font-size:11px;font-weight:700;color:#fff;margin-top:6px;display:inline-block;}
+.hdr-pikmin{position:absolute;right:12px;bottom:0;animation:floaty 2.5s ease-in-out infinite;}
+.grass-strip{height:28px;background:linear-gradient(180deg,#33691e 0%,#558b2f 50%,#689f38 100%);position:relative;flex-shrink:0;overflow:hidden;}
+.grass-flowers{position:absolute;bottom:2px;left:0;right:0;display:flex;align-items:flex-end;overflow:hidden;}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:11px 0 8px;}
+.scroll::-webkit-scrollbar{display:none;}
+.bnav{flex-shrink:0;background:#fff;border-top:2px solid #c8e6c9;display:flex;padding:8px 0 calc(8px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px rgba(27,94,32,.1);}
+.nb{flex:1;display:flex;align-items:center;justify-content:center;background:none;border:none;border-bottom:2px solid transparent;padding:6px 2px;font-size:13px;color:#aaa;cursor:pointer;font-weight:500;transition:all .2s;}
+.nb.on{color:#2e7d32;font-weight:800;border-bottom-color:#2e7d32;}
+.pg{display:none;animation:fadeUp .22s ease both;}
+.pg.on{display:block;}
+.card{background:#fff;border-radius:18px;margin:0 12px 10px;padding:15px;box-shadow:0 2px 10px rgba(27,94,32,.07);border:1px solid #c8e6c9;}
+.card-hd{display:flex;align-items:center;gap:9px;margin-bottom:11px;}
+.cico{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;background:#e8f5e9;}
+.ct{font-size:14px;font-weight:700;color:#1b2e1c;}
+.cs{font-size:10px;color:#6a8f6b;margin-top:1px;}
+.inf{width:100%;border:1.5px solid #c8e6c9;border-radius:12px;padding:10px 12px;font-size:13px;color:#1b2e1c;background:#fafffe;resize:none;outline:none;line-height:1.6;transition:border-color .2s,background .2s;margin-bottom:7px;}
+.inf:focus{border-color:#4caf50;background:#fff;}
+.mood-row{display:flex;justify-content:space-around;}
+.mbtn{background:none;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:6px 3px;border-radius:14px;transition:all .2s;outline:none;}
+.mbtn.on{border-color:#4caf50;background:#e8f5e9;}
+.mlbl{font-size:10px;color:#6a8f6b;transition:color .2s;}
+.mbtn.on .mlbl{color:#2e7d32;font-weight:700;}
+.mhint{margin-top:10px;padding:6px 12px;border-radius:10px;font-size:11px;font-weight:600;text-align:center;}
+.brtabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px;}
+.brtabs::-webkit-scrollbar{display:none;}
+.brtab{padding:6px 13px;border-radius:20px;border:1.5px solid #c8e6c9;background:#fff;font-size:12px;color:#6a8f6b;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .2s;}
+.brtab.on{border-color:#4caf50;background:#4caf50;color:#fff;font-weight:700;}
+.btn-br{width:100%;padding:12px;border-radius:14px;border:none;background:linear-gradient(135deg,#4caf50,#2e7d32);color:#fff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 3px 12px rgba(76,175,80,.3);}
+.btn-br-stop{width:100%;padding:12px;border-radius:14px;border:1.5px solid #c8e6c9;background:#fff;color:#6a8f6b;font-size:14px;font-weight:700;cursor:pointer;}
+.btn-save{width:100%;padding:14px;border-radius:16px;border:none;font-size:15px;font-weight:800;cursor:pointer;transition:all .25s;}
+.btn-save.on{background:linear-gradient(135deg,#4caf50,#1b5e20);color:#fff;box-shadow:0 4px 16px rgba(27,94,32,.35);}
+.btn-save.off{background:#e0e0e0;color:#aaa;cursor:not-allowed;}
+.cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+.cdh{text-align:center;font-size:9px;color:#6a8f6b;padding:4px 0;font-weight:700;}
+.cd{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;border:1.5px solid transparent;font-size:11px;}
+.cd.today{border-color:#4caf50;background:#e8f5e9;}
+.cd.sel{border-color:#ff8f00;background:#fff8e1;}
+.cd.empty{cursor:default;}
+.cdet{background:#fff;border-radius:16px;margin:0 12px 10px;padding:14px;border:1px solid #c8e6c9;animation:fadeUp .2s ease;}
+.sbox{background:#fff;border-radius:16px;padding:14px;text-align:center;border:1px solid #c8e6c9;}
+.snum{font-size:30px;font-weight:900;color:#2e7d32;}
+.brow{display:flex;align-items:center;gap:7px;margin-bottom:5px;}
+.blbl{font-size:11px;color:#1b2e1c;width:42px;flex-shrink:0;}
+.bbg{flex:1;background:#e8f5e9;border-radius:4px;height:8px;overflow:hidden;}
+.bfill{height:100%;border-radius:4px;transition:width .7s;}
+.bcnt{font-size:9px;color:#6a8f6b;width:18px;text-align:right;}
+.bchart{display:flex;align-items:flex-end;gap:4px;height:72px;}
+.bwrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;}
+.bbar{width:100%;border-radius:4px 4px 0 0;min-height:3px;}
+.bblb{font-size:8px;color:#6a8f6b;}
+.kw{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+.kwtag{padding:4px 10px;border-radius:10px;font-size:11px;background:#e8f5e9;color:#2e7d32;border:1px solid #c8e6c9;font-weight:600;}
+.pk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:13px;}
+.pk-cell{border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;border:2px solid transparent;padding:10px 4px 8px;position:relative;transition:transform .15s;}
+.pk-cell.u{animation:pop .3s ease both;}
+.pk-cell.u:active{transform:scale(.92);}
+.pk-cell.l{background:#f5f5f5;border-color:#e0e0e0;cursor:default;}
+.pk-lbl{font-size:9px;font-weight:700;text-align:center;line-height:1.2;}
+.cel-ov{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;}
+.cel-ov.on{display:flex;}
+.cel-box{background:#fff;border-radius:28px;padding:28px 22px 22px;width:315px;text-align:center;position:relative;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.2);}
+.cel-box::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,#4caf50,#8bc34a,#ffeb3b,#ff9800,#e91e63,#4caf50);}
+.pk-ov{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.5);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;}
+.pk-ov.on{display:flex;}
+.pkm{background:#fff;border-radius:26px;padding:24px 20px 20px;width:285px;text-align:center;border:3px solid #c8e6c9;box-shadow:0 8px 32px rgba(27,94,32,.2);}
+.tog{width:46px;height:26px;border-radius:13px;background:#ddd;position:relative;cursor:pointer;border:none;transition:background .25s;flex-shrink:0;}
+.tog.on{background:#4caf50;}
+.tog::after{content:"";position:absolute;width:20px;height:20px;border-radius:10px;background:#fff;top:3px;left:3px;transition:transform .25s;box-shadow:0 1px 4px rgba(0,0,0,.25);}
+.tog.on::after{transform:translateX(20px);}
+.el{font-size:12px;padding:3px 0 3px 8px;line-height:1.65;margin-bottom:4px;color:#1b2e1c;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hdr">
+    <div class="hdr-sky"></div>
+    <div class="hdr-content">
+      <div class="hdr-left">
+        <div class="hdr-day" id="hdrDay"></div>
+        <div class="hdr-month" id="hdrMonth"></div>
+        <div class="hdr-weekday" id="hdrWeekday"></div>
+        <div class="hdr-streak" id="streakBadge">🔥 0天</div>
+      </div>
+    </div>
+    <div class="hdr-pikmin" id="hdrPikmin"></div>
+  </div>
+  <div class="grass-strip"><div class="grass-flowers" id="grassFlowers"></div></div>
+  <div class="scroll">
+    <div id="pg-home"     class="pg on"  style="padding-bottom:16px"></div>
+    <div id="pg-calendar" class="pg"     style="padding-bottom:16px"></div>
+    <div id="pg-pikmin"   class="pg"     style="padding-bottom:16px"></div>
+    <div id="pg-stats"    class="pg"     style="padding-bottom:16px"></div>
+    <div id="pg-remind"   class="pg"     style="padding-bottom:16px"></div>
+  </div>
+  <nav class="bnav">
+    <button class="nb on" id="nb-home"     onclick="nav('home')"    >首页</button>
+    <button class="nb"    id="nb-calendar" onclick="nav('calendar')">日历</button>
+    <button class="nb"    id="nb-pikmin"   onclick="nav('pikmin')"  >图鉴</button>
+    <button class="nb"    id="nb-stats"    onclick="nav('stats')"   >统计</button>
+    <button class="nb"    id="nb-remind"   onclick="nav('remind')"  >提醒</button>
+  </nav>
+</div>
+<div class="cel-ov" id="celOv">
+  <div class="cel-box" id="celBox">
+    <div id="celPk" style="margin-bottom:10px;animation:floaty 2s ease-in-out infinite;display:inline-block"></div>
+    <h2 style="font-size:20px;font-weight:900;color:#2e7d32;margin-bottom:6px">打卡成功！🎉</h2>
+    <div id="celMsg" style="font-size:13px;color:#555;margin-bottom:18px;line-height:1.8"></div>
+    <button onclick="closeCel()" style="width:100%;padding:13px;border-radius:16px;border:none;background:linear-gradient(135deg,#4caf50,#1b5e20);color:#fff;font-size:15px;font-weight:800;cursor:pointer">好的，继续加油！🌱</button>
+  </div>
+</div>
+<div class="pk-ov" id="pkOv" onclick="if(event.target===this)closePk()">
+  <div class="pkm">
+    <div id="pkBig" style="margin-bottom:8px;animation:floaty 2s ease-in-out infinite;display:inline-block"></div>
+    <h3 id="pkN" style="font-size:16px;font-weight:800;color:#2e7d32;margin-bottom:3px"></h3>
+    <div id="pkDt" style="font-size:11px;color:#999;margin-bottom:10px"></div>
+    <div id="pkDs" style="font-size:13px;color:#555;line-height:1.7;margin-bottom:16px"></div>
+    <button onclick="closePk()" style="padding:9px 28px;border-radius:14px;border:none;background:linear-gradient(135deg,#4caf50,#2e7d32);color:#fff;font-size:13px;font-weight:700;cursor:pointer">好的 🌿</button>
+  </div>
+</div>
+<script>
+function mkPK(type,size,dim,deco){
+  var s=size||60,op=dim?.22:1;
+  var cfg={
+    red:{body:"#e53935",bodyD:"#b71c1c",eye:"#ffcdd2",stem:"#4caf50",flower:["#f48fb1","#e91e63","#fff9c4"]},
+    yellow:{body:"#fdd835",bodyD:"#f9a825",eye:"#fff9c4",stem:"#4caf50",flower:["#fff176","#ffee58","#fff"]},
+    blue:{body:"#1e88e5",bodyD:"#0d47a1",eye:"#bbdefb",stem:"#4caf50",flower:["#90caf9","#64b5f6","#fff"]},
+    purple:{body:"#8e24aa",bodyD:"#4a148c",eye:"#e1bee7",stem:"#4caf50",flower:["#ce93d8","#ba68c8","#fff"]},
+    white:{body:"#fce4ec",bodyD:"#f8bbd0",eye:"#fce4ec",stem:"#4caf50",flower:["#fff","#f8bbd0","#fff9c4"]},
+    rock:{body:"#6d4c41",bodyD:"#4e342e",eye:"#d7ccc8",stem:"#4caf50",flower:["#bcaaa4","#a1887f","#fff"]},
+    winged:{body:"#7986cb",bodyD:"#3949ab",eye:"#c5cae9",stem:"#9c27b0",flower:["#b39ddb","#9575cd","#fff"]},
+    ice:{body:"#80deea",bodyD:"#26c6da",eye:"#e0f7fa",stem:"#4caf50",flower:["#b2ebf2","#80deea","#fff"]},
+  }[type]||{body:"#e53935",bodyD:"#b71c1c",eye:"#ffcdd2",stem:"#4caf50",flower:["#f48fb1","#e91e63","#fff9c4"]};
+  var bx=s/2,by=s*.58,br=s*.22,eyeR=s*.085,pupR=s*.053;
+  var sy1=by-br-s*.02,sy2=by-br-s*.18;
+  var fc=cfg.flower,petals="";
+  for(var i=0;i<5;i++){var a=(i/5)*Math.PI*2-Math.PI/2;var px=bx+Math.cos(a)*s*.1,py=(by-br-s*.23)+Math.sin(a)*s*.1;petals+='<ellipse cx="'+px+'" cy="'+py+'" rx="'+(s*.065)+'" ry="'+(s*.105)+'" transform="rotate('+(a*180/Math.PI+90)+','+px+','+py+')" fill="'+fc[i%fc.length]+'" opacity=".95"/>';}
+  var fcx=bx,fcy=by-br-s*.23;
+  var wings=type==="winged"&&!dim?'<ellipse cx="'+(bx-br*1.1)+'" cy="'+(by-br*.5)+'" rx="'+(s*.2)+'" ry="'+(s*.12)+'" fill="#ce93d8" opacity=".55" transform="rotate(-30,'+(bx-br*1.1)+','+(by-br*.5)+')"/><ellipse cx="'+(bx+br*1.1)+'" cy="'+(by-br*.5)+'" rx="'+(s*.2)+'" ry="'+(s*.12)+'" fill="#ce93d8" opacity=".55" transform="rotate(30,'+(bx+br*1.1)+','+(by-br*.5)+')"/>':""
+  var iceG=type==="ice"&&!dim?'<ellipse cx="'+bx+'" cy="'+by+'" rx="'+(br*1.1)+'" ry="'+(br*1.15)+'" fill="#b2ebf2" opacity=".3"/>':""
+  var rockT=type==="rock"&&!dim?'<circle cx="'+(bx-br*.3)+'" cy="'+(by+br*.2)+'" r="'+(s*.02)+'" fill="rgba(0,0,0,.12)"/><circle cx="'+(bx+br*.25)+'" cy="'+(by-br*.1)+'" r="'+(s*.018)+'" fill="rgba(0,0,0,.09)"/>':""
+  var hiX=bx-br*.35,hiY=by-br*.3;
+  var f1x=bx-br*.45,f2x=bx+br*.45,fy=by+br*.85;
+  var eyeL=bx-s*.09,eyeR2=bx+s*.09,eyeY=by-s*.04;
+  var sv='<svg width="'+s+'" height="'+s+'" viewBox="0 0 '+s+' '+s+'" style="overflow:visible;opacity:'+op+'">';
+  if(!dim){sv+=wings;sv+='<line x1="'+bx+'" y1="'+sy1+'" x2="'+bx+'" y2="'+sy2+'" stroke="'+cfg.stem+'" stroke-width="'+(s*.04)+'" stroke-linecap="round"/>';sv+=petals;sv+='<circle cx="'+fcx+'" cy="'+fcy+'" r="'+(s*.055)+'" fill="#fff9c4"/>';}
+  sv+=iceG;
+  sv+='<ellipse cx="'+bx+'" cy="'+(fy+s*.04)+'" rx="'+(br*.8)+'" ry="'+(s*.04)+'" fill="rgba(0,0,0,.08)"/>';
+  sv+='<circle cx="'+bx+'" cy="'+by+'" r="'+br+'" fill="'+cfg.body+'"/>';
+  sv+='<circle cx="'+(bx+br*.25)+'" cy="'+(by+br*.25)+'" r="'+(br*.7)+'" fill="'+cfg.bodyD+'" opacity=".35"/>';
+  if(!dim)sv+='<ellipse cx="'+hiX+'" cy="'+hiY+'" rx="'+(br*.28)+'" ry="'+(br*.18)+'" fill="rgba(255,255,255,.38)" transform="rotate(-30,'+hiX+','+hiY+')"/>';
+  sv+=rockT;
+  sv+='<circle cx="'+eyeL+'" cy="'+eyeY+'" r="'+eyeR+'" fill="'+cfg.eye+'"/><circle cx="'+eyeR2+'" cy="'+eyeY+'" r="'+eyeR+'" fill="'+cfg.eye+'"/>';
+  sv+='<circle cx="'+(eyeL+s*.015)+'" cy="'+(eyeY+s*.008)+'" r="'+pupR+'" fill="#1a1a2e"/><circle cx="'+(eyeR2+s*.015)+'" cy="'+(eyeY+s*.008)+'" r="'+pupR+'" fill="#1a1a2e"/>';
+  if(!dim){sv+='<circle cx="'+(eyeL-s*.01)+'" cy="'+(eyeY-s*.018)+'" r="'+(s*.016)+'" fill="#fff" opacity=".9"/><circle cx="'+(eyeR2-s*.01)+'" cy="'+(eyeY-s*.018)+'" r="'+(s*.016)+'" fill="#fff" opacity=".9"/>';}
+  sv+='<ellipse cx="'+f1x+'" cy="'+fy+'" rx="'+(s*.075)+'" ry="'+(s*.04)+'" fill="'+cfg.bodyD+'"/><ellipse cx="'+f2x+'" cy="'+fy+'" rx="'+(s*.075)+'" ry="'+(s*.04)+'" fill="'+cfg.bodyD+'"/>';
+  if(!dim&&deco)sv+='<text x="'+(s*.78)+'" y="'+(s*.18)+'" font-size="'+(s*.26)+'" text-anchor="middle">'+deco+'</text>';
+  sv+='</svg>';return sv;
+}
+function pkSVG(type,size,dim,decoId){var de=DECOS.find(function(x){return x.id===decoId;})||DECOS[0];return mkPK(type,size,dim,(!dim&&de&&de.e)?de.e:"");}
+function calFlower(moodId){var m=MOODS.find(function(x){return x.id===moodId;});var c=m?m.c:"#4caf50";var s=17;var p="";for(var i=0;i<5;i++){var a=(i/5)*2*Math.PI-Math.PI/2;var px=s/2+Math.cos(a)*s*.2,py=s/2+Math.sin(a)*s*.2;p+='<ellipse cx="'+px+'" cy="'+py+'" rx="'+(s*.1)+'" ry="'+(s*.18)+'" transform="rotate('+(a*180/Math.PI+90)+','+px+','+py+')" fill="'+c+'" opacity=".9"/>';}return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 '+s+' '+s+'" style="overflow:visible"><g>'+p+'</g><circle cx="'+(s/2)+'" cy="'+(s/2)+'" r="'+(s*.12)+'" fill="#fff9c4"/></svg>';}
+function grassFlowers(){var el=document.getElementById("grassFlowers");if(!el)return;var it=["🌸","🌼","🌺","🌸","🌻","🌼","🌸","🌺","🌼"];el.innerHTML=it.map(function(f){return '<span style="font-size:12px;opacity:'+(.5+Math.random()*.5)+';margin:0 2px">'+f+'</span>';}).join("");}
+
+var MOODS=[{id:"wonderful",l:"很棒",c:"#e53935",pk:"red"},{id:"happy",l:"开心",c:"#fb8c00",pk:"yellow"},{id:"okay",l:"还好",c:"#1e88e5",pk:"blue"},{id:"meh",l:"一般",c:"#8e24aa",pk:"white"},{id:"sad",l:"有点难",c:"#546e7a",pk:"purple"}];
+var MHINT={"很棒":"今天状态超好！✨","开心":"开心的一天 🌻","还好":"平平稳稳也是幸福 🌿","一般":"也没关系 🍂","有点难":"辛苦了，写下来会轻松一些 🫧"};
+var DECOS=[{id:"none",e:""},{id:"flower",e:"🌸"},{id:"leaf",e:"🍃"},{id:"star",e:"⭐"},{id:"mush",e:"🍄"},{id:"heart",e:"🩷"},{id:"bow",e:"🎀"},{id:"gem",e:"💎"},{id:"clover",e:"🍀"},{id:"moon",e:"🌙"},{id:"sun",e:"🌞"},{id:"rain",e:"🌈"},{id:"cake",e:"🎂"},{id:"candy",e:"🍬"},{id:"drop",e:"💧"},{id:"fire",e:"🔥"},{id:"music",e:"🎵"},{id:"butt",e:"🦋"},{id:"cherry",e:"🍒"},{id:"crown",e:"👑"},{id:"diam",e:"🔷"}];
+var PKT=["red","yellow","blue","purple","white","rock","winged","ice"];
+var PKI={red:{n:"红皮克敏",bg:"#ffebee",c:"#e53935",desc:"热情勇敢，心情超棒时出现！"},yellow:{n:"黄皮克敏",bg:"#fffde7",c:"#f9a825",desc:"活泼开朗，开心的日子里蹦跳着来！"},blue:{n:"蓝皮克敏",bg:"#e3f2fd",c:"#1e88e5",desc:"沉稳可靠，平静日子里默默守护你。"},purple:{n:"紫皮克敏",bg:"#f3e5f5",c:"#8e24aa",desc:"温柔有力，困难时给你最温暖的力量。"},white:{n:"白皮克敏",bg:"#fce4ec",c:"#ad1457",desc:"轻盈纯洁，悄悄在你身边陪伴。"},rock:{n:"岩石皮克敏",bg:"#efebe9",c:"#6d4c41",desc:"坚硬踏实，记录今日发现时出现！"},winged:{n:"羽翅皮克敏",bg:"#e8eaf6",c:"#7986cb",desc:"轻盈自由，展翅飞来找你！"},ice:{n:"冰冻皮克敏",bg:"#e0f7fa",c:"#26c6da",desc:"清凉透彻，给炎热的心降温。"}};
+var BR=[{n:"5-5呼吸",ph:[{l:"吸气",d:5,c:"#4caf50",bg:"#e8f5e9",h:"缓缓吸入..."},{l:"呼气",d:5,c:"#4caf50",bg:"#e8f5e9",h:"缓缓呼出..."}]},{n:"盒式呼吸",ph:[{l:"吸气",d:4,c:"#4caf50",bg:"#e8f5e9",h:"缓缓吸入..."},{l:"屏住",d:4,c:"#fb8c00",bg:"#fff3e0",h:"轻轻屏住..."},{l:"呼气",d:4,c:"#4caf50",bg:"#e8f5e9",h:"缓缓呼出..."},{l:"屏住",d:4,c:"#8e24aa",bg:"#f3e5f5",h:"再次屏住..."}]},{n:"腹式呼吸",ph:[{l:"吸气",d:4,c:"#4caf50",bg:"#e8f5e9",h:"腹部向外扩张..."},{l:"保持",d:2,c:"#fb8c00",bg:"#fff3e0",h:"感受腹部..."},{l:"呼气",d:6,c:"#4caf50",bg:"#e8f5e9",h:"腹部向内收..."}]},{n:"4-7-8",ph:[{l:"吸气",d:4,c:"#4caf50",bg:"#e8f5e9",h:"用鼻子慢慢吸..."},{l:"屏住",d:7,c:"#fb8c00",bg:"#fff3e0",h:"轻轻屏住..."},{l:"呼气",d:8,c:"#4caf50",bg:"#e8f5e9",h:"用嘴缓缓呼出..."}]}];
+var DICS=["✨","🌱","💡","🎵","📖","🍀","🌈","🦋","🌺","🎨","🔮","🌙","💫","🫧"];
+function todayKey(){return new Date().toISOString().slice(0,10);}
+function fmtS(d){return new Date(d+"T00:00:00").toLocaleDateString("zh-CN",{month:"long",day:"numeric"});}
+function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function dHash(s,salt){var h=0,str=s+(salt||"");for(var i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))&0xffffffff;return Math.abs(h);}
+function dayPK(d){return PKT[dHash(d,"t")%PKT.length];}
+function dayDeco(d){return DECOS[dHash(d,"dc")%DECOS.length];}
+var LS={get:function(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
+var S={page:"home",g:["","",""],im:["",""],af:"",mood:null,saved:false,hist:[],disc:[],ddraft:"",calM:new Date(),calS:null,pk:[],brM:0,brActive:false};
+function loadAll(){var h=LS.get("j321_h");if(h)S.hist=h;var pk=LS.get("j321_pk");if(pk)S.pk=pk;var te=S.hist.find(function(e){return e.date===todayKey();});if(te){S.saved=true;S.g=te.g;S.im=te.im;S.af=te.af;S.mood=te.mood;S.disc=te.disc||[];}else{var dr=LS.get("j321_dr");if(dr){S.g=dr.g||["","",""];S.im=dr.im||["",""];S.af=dr.af||"";S.mood=dr.mood||null;}var di=LS.get("j321_di");if(di)S.disc=di;}if(LS.get("j321_notif")&&typeof Notification!=="undefined"&&Notification.permission==="granted")schedNotif();updHdr();}
+function calcStreak(){var s=0,t=new Date();for(var i=0;i<365;i++){var d=new Date(t);d.setDate(d.getDate()-i);var k=d.toISOString().slice(0,10);if(S.hist.find(function(e){return e.date===k;}))s++;else break;}return s;}
+function updHdr(){var now=new Date();document.getElementById("hdrDay").textContent=now.getDate();var months=["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];document.getElementById("hdrMonth").textContent=months[now.getMonth()];var weekdays=["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];document.getElementById("hdrWeekday").textContent=weekdays[now.getDay()];document.getElementById("streakBadge").textContent="🔥 "+calcStreak()+"天";var m=S.mood?MOODS.find(function(x){return x.id===S.mood;}):null;var pkt=m?m.pk:dayPK(todayKey());var deco=dayDeco(todayKey());document.getElementById("hdrPikmin").innerHTML=pkSVG(pkt,82,false,deco.id);}
+function allOk(){return S.g.every(function(s){return s.trim();})&&S.im.every(function(s){return s.trim();})&&S.af.trim();}
+function saveDr(){if(!S.saved)LS.set("j321_dr",{g:S.g,im:S.im,af:S.af,mood:S.mood});}
+function nav(pg){document.querySelectorAll(".pg").forEach(function(e){e.classList.remove("on");});document.querySelectorAll(".nb").forEach(function(e){e.classList.remove("on");});document.getElementById("pg-"+pg).classList.add("on");document.getElementById("nb-"+pg).classList.add("on");S.page=pg;document.querySelector(".scroll").scrollTop=0;({home:rHome,calendar:rCal,pikmin:rPikmin,stats:rStats,remind:rRemind})[pg]();}
+function rHome(){var el=document.getElementById("pg-home");if(S.saved){el.innerHTML=rDone();return;}var hr=new Date().getHours();var gr=hr<12?"早上好！今天也要元气满满 🌱":hr<18?"下午好！记得照顾好自己 🌿":"晚上好！今天辛苦了 🌙";var tabs=BR.map(function(m,i){return '<button class="brtab '+(S.brM===i?"on":"")+'" onclick="setBrM('+i+')">'+m.n+'</button>';}).join("");var md=BR[S.brM];var brDesc=md.ph.map(function(p){return p.l+p.d+"秒";}).join(" · ");var brHTML='<div class="card"><div class="card-hd"><div class="cico">🌬️</div><div><div class="ct">呼吸练习</div><div class="cs">放松心情，缓解压力</div></div></div><div class="brtabs">'+tabs+'</div><div style="display:flex;flex-direction:column;align-items:center;margin-bottom:8px"><div style="position:relative;width:120px;height:120px;margin-bottom:8px"><svg width="120" height="120" style="position:absolute;inset:0;transform:rotate(-90deg)"><circle cx="60" cy="60" r="48" fill="none" stroke="#e8f5e9" stroke-width="8"/><circle id="brArc" cx="60" cy="60" r="48" fill="none" stroke="#4caf50" stroke-width="8" stroke-dasharray="301.6" stroke-dashoffset="301.6" stroke-linecap="round" style="transition:stroke-dashoffset .95s linear,stroke .5s"/></svg><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><div id="brBlob" style="width:66px;height:66px;border-radius:50%;background:#e8f5e9;display:flex;align-items:center;justify-content:center;transition:all .9s ease"><span id="brCnt" style="font-size:20px;font-weight:900;color:#4caf50">开始</span></div><div id="brPh" style="margin-top:5px;font-size:10px;font-weight:700;color:#6a8f6b;transition:color .4s"></div></div></div></div><div style="font-size:11px;color:#6a8f6b;text-align:center;margin-bottom:10px">'+brDesc+'</div><button class="btn-br" id="brBtn" onclick="startBr()">开始呼吸练习</button><div style="font-size:11px;color:#6a8f6b;text-align:center;margin-top:6px;min-height:12px" id="brHint"></div><div style="display:none;text-align:center;font-size:11px;color:#4caf50;margin-top:5px;font-weight:700" id="brCy"></div></div>';
+var discItems=S.disc.map(function(d,i){return '<div style="display:flex;align-items:flex-start;gap:7px;padding:8px 10px;background:#f0f7f0;border-radius:10px;margin-bottom:6px;border:1px solid #c8e6c9"><span style="font-size:15px;flex-shrink:0">'+(d.ic||"✨")+'</span><div style="flex:1"><div style="font-size:13px;line-height:1.6">'+esc(d.t)+'</div><div style="font-size:10px;color:#6a8f6b;margin-top:1px">'+(d.tm||"")+'</div></div><button onclick="delD('+i+')" style="background:none;border:none;color:#ccc;font-size:12px;padding:2px;cursor:pointer">✕</button></div>';}).join("");
+var discHTML='<div class="card"><div class="card-hd"><div class="cico">🔭</div><div><div class="ct">今日发现</div><div class="cs">随手记下有趣的事</div></div></div><div style="position:relative"><textarea id="dta" class="inf" rows="2" placeholder="今天发现了什么有趣的事…" style="padding-right:46px;margin-bottom:0" oninput="S.ddraft=this.value">'+esc(S.ddraft)+'</textarea><button onclick="addD()" style="position:absolute;bottom:9px;right:9px;width:30px;height:30px;border-radius:50%;border:none;background:#4caf50;color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;box-shadow:0 2px 8px rgba(76,175,80,.3)">+</button></div>'+(S.disc.length?'<div style="margin-top:8px">'+discItems+'</div>':'')+'</div>';
+var moodBtns=MOODS.map(function(m){var sel=S.mood===m.id,dim=!!(S.mood&&!sel);return '<button class="mbtn '+(sel?"on":"")+'" onclick="selMood(\''+m.id+'\')" style="outline:none">'+pkSVG(m.pk,46,dim,"none")+'<span class="mlbl">'+m.l+'</span></button>';}).join("");
+var mhint=S.mood?(function(){var mm=MOODS.find(function(x){return x.id===S.mood;});return '<div class="mhint" style="background:'+mm.c+'15;border:1px solid '+mm.c+'40;color:'+mm.c+'">'+MHINT[mm.l]+'</div>';}()):"";
+var moodHTML='<div class="card"><div class="card-hd"><div class="cico">😊</div><div><div class="ct">今天心情如何？</div><div class="cs">选一只皮克敏代表今天的状态</div></div></div><div class="mood-row">'+moodBtns+'</div>'+mhint+'</div>';
+var g3='<div class="card"><div class="card-hd"><div class="cico">🙏</div><div><div class="ct">3 件感恩的事</div><div class="cs">让你感到温暖或开心的小事</div></div></div>'+[0,1,2].map(function(i){return '<textarea class="inf" rows="1" id="g'+i+'" placeholder="'+["感谢今天天气很好","感谢有人帮了我","感谢自己完成了一件事"][i]+'" oninput="S.g['+i+']=this.value;saveDr();updS()">'+esc(S.g[i])+'</textarea>';}).join("")+'</div>';
+var i2='<div class="card"><div class="card-hd"><div class="cico">💪</div><div><div class="ct">2 件可以进步的事</div><div class="cs">不是批评，期待明天更好</div></div></div>'+[0,1].map(function(i){return '<textarea class="inf" rows="1" id="im'+i+'" placeholder="'+["今天有点熬夜，明天早点睡","注意力不集中，明天用番茄钟"][i]+'" oninput="S.im['+i+']=this.value;saveDr();updS()">'+esc(S.im[i])+'</textarea>';}).join("")+'</div>';
+var a1='<div class="card"><div class="card-hd"><div class="cico">🌟</div><div><div class="ct">1 句自我肯定</div><div class="cs">真诚地鼓励自己</div></div></div><textarea class="inf" rows="2" id="af" placeholder="我今天做得很好！" oninput="S.af=this.value;saveDr();updS()">'+esc(S.af)+'</textarea></div>';
+var saveDiv='<div style="margin:0 12px"><button class="btn-save '+(allOk()?"on":"off")+'" id="sb" onclick="doSave()" '+(allOk()?"":"disabled")+'>'+(allOk()?"✓ 完成今日打卡":"填写所有内容后保存")+'</button></div>';
+el.innerHTML='<div style="text-align:center;padding:14px 16px 6px;font-size:14px;color:#2e7d32;font-weight:600">'+gr+'</div>'+brHTML+discHTML+moodHTML+g3+i2+a1+saveDiv;initBr();}
+var brT=null,brP=0,brC=0,brCy=0,BRCI=301.6;
+function initBr(){if(brT){clearInterval(brT);brT=null;}S.brActive=false;brP=0;brC=0;brCy=0;}
+function setBrM(i){if(brT){clearInterval(brT);brT=null;}S.brActive=false;S.brM=i;rHome();}
+function startBr(){if(S.brActive)return;S.brActive=true;brP=0;brCy=0;brC=BR[S.brM].ph[0].d;var btn=document.getElementById("brBtn");if(btn){btn.textContent="停止呼吸";btn.className="btn-br-stop";btn.setAttribute("onclick","stopBr()");}updBrUI();brT=setInterval(function(){brC--;if(brC<=0){var phs=BR[S.brM].ph;brP=(brP+1)%phs.length;if(brP===0){brCy++;var cy=document.getElementById("brCy");if(cy){cy.style.display="block";cy.textContent="已完成 "+brCy+" 轮 🌱";}}brC=phs[brP].d;}updBrUI();},1000);}
+function stopBr(){if(brT){clearInterval(brT);brT=null;}S.brActive=false;var btn=document.getElementById("brBtn");if(btn){btn.textContent="开始呼吸练习";btn.className="btn-br";btn.setAttribute("onclick","startBr()");}var arc=document.getElementById("brArc");if(arc){arc.style.strokeDashoffset=BRCI;arc.style.stroke="#4caf50";}var blob=document.getElementById("brBlob");if(blob)blob.style.cssText="width:66px;height:66px;border-radius:50%;background:#e8f5e9;display:flex;align-items:center;justify-content:center;transition:all .9s ease";var cnt=document.getElementById("brCnt");if(cnt){cnt.textContent="开始";cnt.style.color="#4caf50";}var ph=document.getElementById("brPh");if(ph)ph.textContent="";var hint=document.getElementById("brHint");if(hint)hint.textContent="";}
+function updBrUI(){var p=BR[S.brM].ph[brP],prog=1-brC/p.d;var arc=document.getElementById("brArc");if(arc){arc.style.strokeDashoffset=BRCI*(1-prog);arc.style.stroke=p.c;}var isExp=(p.l==="呼气"||p.l==="腹式呼");var bs=isExp?52:90;var blob=document.getElementById("brBlob");if(blob){blob.style.width=bs+"px";blob.style.height=bs+"px";blob.style.background=p.bg;}var cnt=document.getElementById("brCnt");if(cnt){cnt.textContent=brC;cnt.style.color=p.c;}var ph=document.getElementById("brPh");if(ph){ph.textContent=p.l;ph.style.color=p.c;}var hint=document.getElementById("brHint");if(hint)hint.textContent=p.h;}
+function selMood(id){S.mood=(S.mood===id?null:id);saveDr();updHdr();rHome();}
+function updS(){var b=document.getElementById("sb");if(!b)return;if(allOk()){b.className="btn-save on";b.disabled=false;b.textContent="✓ 完成今日打卡";}else{b.className="btn-save off";b.disabled=true;b.textContent="填写所有内容后保存";}}
+function addD(){var ta=document.getElementById("dta");var txt=(ta?ta.value:S.ddraft).trim();if(!txt)return;S.disc.unshift({t:txt,ic:DICS[Math.floor(Math.random()*DICS.length)],tm:new Date().toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"}),id:Date.now()});S.ddraft="";LS.set("j321_di",S.disc);if(S.saved){var e=S.hist.find(function(h){return h.date===todayKey();});if(e){e.disc=S.disc.slice();LS.set("j321_h",S.hist);}}rHome();}
+function delD(i){S.disc.splice(i,1);LS.set("j321_di",S.disc);if(S.saved){var e=S.hist.find(function(h){return h.date===todayKey();});if(e){e.disc=S.disc.slice();LS.set("j321_h",S.hist);}}rHome();}
+function unlockPk(){var today=todayKey(),newOnes=[];var m=S.mood?MOODS.find(function(x){return x.id===S.mood;}):null;var type=m?m.pk:dayPK(today);var deco=dayDeco(today);if(!S.pk.find(function(p){return p.date===today&&!p.sp;})){var pk={id:Date.now(),type:type,deco:deco.id,date:today,dateLabel:fmtS(today),sp:false};S.pk.push(pk);newOnes.push(pk);}if(S.disc.length&&!S.pk.find(function(p){return p.date===today&&p.type==="rock";})){var rd=DECOS[dHash(today+"r")%DECOS.length];var rpk={id:Date.now()+1,type:"rock",deco:rd.id,date:today,dateLabel:fmtS(today),sp:false};S.pk.push(rpk);newOnes.push(rpk);}var streak=calcStreak();if(streak>=30&&!S.pk.find(function(p){return p.sp==="crown";})){var sp={id:Date.now()+2,type:"winged",deco:"crown",date:today,dateLabel:fmtS(today),sp:"crown",rare:true,rn:"👑 王冠皮克敏"};S.pk.push(sp);newOnes.push(sp);}else if(streak>=14&&!S.pk.find(function(p){return p.sp==="rainbow";})){var sp={id:Date.now()+2,type:"ice",deco:"rain",date:today,dateLabel:fmtS(today),sp:"rainbow",rare:true,rn:"🌈 彩虹皮克敏"};S.pk.push(sp);newOnes.push(sp);}else if(streak>=7&&!S.pk.find(function(p){return p.sp==="gold";})){var sp={id:Date.now()+2,type:"yellow",deco:"star",date:today,dateLabel:fmtS(today),sp:"gold",rare:true,rn:"⭐ 金星皮克敏"};S.pk.push(sp);newOnes.push(sp);}LS.set("j321_pk",S.pk);return newOnes;}
+function doSave(){if(!allOk())return;if(brT){clearInterval(brT);brT=null;S.brActive=false;}var entry={date:todayKey(),g:S.g.slice(),im:S.im.slice(),af:S.af,mood:S.mood,disc:S.disc.slice()};S.hist=[entry].concat(S.hist.filter(function(e){return e.date!==todayKey();}));S.saved=true;LS.set("j321_h",S.hist);LS.del("j321_dr");var newPks=unlockPk();updHdr();showCel(newPks);}
+function showCel(newPks){var m=S.mood?MOODS.find(function(x){return x.id===S.mood;}):null;var pkt=m?m.pk:"blue";var deco=dayDeco(todayKey());document.getElementById("celPk").innerHTML=pkSVG(pkt,96,false,deco.id);var msg="";if(m)msg+="今日心情："+m.l+"<br>";msg+="连续打卡 <b>"+calcStreak()+"</b> 天 🔥<br>";if(newPks.length){newPks.forEach(function(p){var def=PKI[p.type]||PKI.blue;var de=DECOS.find(function(x){return x.id===p.deco;})||DECOS[0];msg+="解锁了 "+def.n+(de.e?" "+de.e:"")+" 🌱<br>";});}document.getElementById("celMsg").innerHTML=msg;var box=document.getElementById("celBox");["#4caf50","#8bc34a","#ffeb3b","#ff9800","#e91e63","#03a9f4"].forEach(function(c,ci){for(var j=0;j<2;j++){var el=document.createElement("div");el.style.cssText="position:absolute;width:9px;height:9px;border-radius:2px;background:"+c+";left:"+(8+Math.random()*84)+"%;top:-12px;animation:confetti "+(0.8+Math.random()*.8)+"s ease "+(Math.random()*.4+ci*.05)+"s both";box.appendChild(el);setTimeout(function(e){return function(){e&&e.parentNode&&e.parentNode.removeChild(e);}}(el),2200);}});document.getElementById("celOv").classList.add("on");}
+function closeCel(){document.getElementById("celOv").classList.remove("on");rHome();}
+function rDone(){var m=S.mood?MOODS.find(function(x){return x.id===S.mood;}):null;var pkt=m?m.pk:"blue";var deco=dayDeco(todayKey());var lines=function(arr,c){return arr.filter(function(t){return t.trim();}).map(function(t){return '<div class="el" style="border-left:2px solid '+c+'">'+esc(t)+'</div>';}).join("");};var dSec=S.disc.length?('<div style="margin-top:10px;padding-top:10px;border-top:1px solid #c8e6c9"><div style="font-size:11px;font-weight:700;color:#6a8f6b;margin-bottom:6px">🔭 今日发现</div>'+S.disc.map(function(d){return '<div class="el" style="border-left:2px solid #81c784">'+(d.ic||"✨")+" "+esc(d.t)+'</div>';}).join(""))+"</div>":"";return '<div style="padding:16px 12px;text-align:center"><div style="animation:floaty 2s ease-in-out infinite;display:inline-block;margin-bottom:8px">'+pkSVG(pkt,90,false,deco.id)+'</div><div style="font-size:19px;font-weight:900;color:#2e7d32;margin-bottom:4px">今日打卡完成 ✓</div>'+(m?'<div style="display:inline-block;padding:3px 14px;border-radius:10px;background:'+m.c+'15;border:1px solid '+m.c+'40;color:'+m.c+';font-size:12px;font-weight:700;margin-bottom:12px">今日心情 · '+m.l+'</div>':"")+' <div style="background:#fff;border-radius:16px;padding:14px;text-align:left;border:1px solid #c8e6c9"><div style="font-size:11px;font-weight:700;color:#6a8f6b;margin-bottom:6px">🙏 感恩的事</div>'+lines(S.g,"#a5d6a7")+'<div style="font-size:11px;font-weight:700;color:#6a8f6b;margin:9px 0 6px">💪 可以进步的事</div>'+lines(S.im,"#c8e6c9")+'<div style="font-size:11px;font-weight:700;color:#6a8f6b;margin:9px 0 6px">🌟 今日肯定</div><div class="el" style="border-left:2px solid #66bb6a">'+esc(S.af)+'</div>'+dSec+'</div><button onclick="doReset()" style="margin-top:12px;padding:9px 22px;border-radius:12px;border:1px solid #c8e6c9;background:#fff;color:#6a8f6b;font-size:12px;font-weight:700;cursor:pointer">重新记录</button></div>';}
+function doReset(){S.g=["","",""];S.im=["",""];S.af="";S.mood=null;S.saved=false;LS.del("j321_dr");rHome();}
+function rCal(){var el=document.getElementById("pg-calendar");var y=S.calM.getFullYear(),mo=S.calM.getMonth();var ms=S.calM.toLocaleDateString("zh-CN",{year:"numeric",month:"long"});var first=new Date(y,mo,1).getDay(),days=new Date(y,mo+1,0).getDate();var tk=todayKey(),cells="";for(var i=0;i<first;i++)cells+='<div class="cd empty"></div>';for(var d=1;d<=days;d++){var k=y+"-"+String(mo+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");var en=S.hist.find(function(e){return e.date===k;});var cls="cd"+(k===tk?" today":"")+(S.calS===k?" sel":"");var fl=en?calFlower(en.mood):'<div style="height:11px"></div>';cells+='<div class="'+cls+'" onclick="calC(\''+k+'\')" style="color:'+(k===tk?"#2e7d32":S.calS===k?"#ff8f00":"#1b2e1c")+'"><span style="font-size:11px;line-height:1.2">'+d+'</span>'+fl+'</div>';}el.innerHTML='<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><button onclick="calP()" style="background:#e8f5e9;border:none;border-radius:10px;padding:5px 13px;font-size:13px;color:#2e7d32;cursor:pointer;font-weight:800">‹</button><span style="font-size:15px;font-weight:800;color:#1b2e1c">'+ms+'</span><button onclick="calN()" style="background:#e8f5e9;border:none;border-radius:10px;padding:5px 13px;font-size:13px;color:#2e7d32;cursor:pointer;font-weight:800">›</button></div><div class="cgrid">'+["日","一","二","三","四","五","六"].map(function(d){return '<div class="cdh">'+d+'</div>';}).join("")+cells+'</div></div>'+(S.calS?rCalD(S.calS):"");}
+function calC(k){S.calS=(S.calS===k?null:k);rCal();}function calP(){S.calM=new Date(S.calM.getFullYear(),S.calM.getMonth()-1,1);rCal();}function calN(){S.calM=new Date(S.calM.getFullYear(),S.calM.getMonth()+1,1);rCal();}
+function rCalD(k){var en=S.hist.find(function(e){return e.date===k;});var lbl=new Date(k+"T00:00:00").toLocaleDateString("zh-CN",{month:"long",day:"numeric",weekday:"long"});if(!en)return '<div class="cdet"><div style="font-size:12px;font-weight:700;color:#6a8f6b;margin-bottom:8px">'+lbl+'</div><div style="color:#6a8f6b;font-size:12px;text-align:center;padding:10px">这天没有记录</div></div>';var m=en.mood?MOODS.find(function(x){return x.id===en.mood;}):null;var pkt=m?m.pk:"blue";var lines=function(arr,c){return arr.filter(function(t){return t.trim();}).map(function(t){return '<div class="el" style="border-left:2px solid '+c+'">'+esc(t)+'</div>';}).join("");};var ds=(en.disc||[]).length?('<div style="margin-top:7px"><div style="font-size:10px;font-weight:700;color:#6a8f6b;margin-bottom:4px">🔭 今日发现</div>'+(en.disc||[]).map(function(d){return '<div class="el" style="border-left:2px solid #81c784">'+(d.ic||"✨")+" "+esc(d.t)+'</div>';}).join(""))+"</div>":"";return '<div class="cdet"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">'+pkSVG(pkt,32,false,"none")+'<div><div style="font-size:13px;font-weight:700">'+lbl+'</div>'+(m?'<div style="font-size:11px;color:'+m.c+'">'+m.l+'</div>':"")+'</div></div><div style="font-size:10px;font-weight:700;color:#6a8f6b;margin-bottom:5px">🙏 感恩的事</div>'+lines(en.g,"#a5d6a7")+'<div style="font-size:10px;font-weight:700;color:#6a8f6b;margin:7px 0 5px">💪 可以进步的事</div>'+lines(en.im,"#c8e6c9")+'<div style="font-size:10px;font-weight:700;color:#6a8f6b;margin:7px 0 5px">🌟 今日肯定</div><div class="el" style="border-left:2px solid #66bb6a">'+esc(en.af)+'</div>'+ds+'</div>';}
+function rPikmin(){var el=document.getElementById("pg-pikmin");var streak=calcStreak();var nm=streak<7?7:streak<14?14:streak<30?30:null;var todayPks=S.pk.filter(function(p){return p.date===todayKey();});var ut=new Set(S.pk.map(function(p){return p.type;}));var pct=Math.round(ut.size/PKT.length*100);var basicGrid=PKT.map(function(type){var def=PKI[type];var owned=S.pk.filter(function(p){return p.type===type;});var isU=owned.length>0,latest=owned[owned.length-1];return '<div class="pk-cell '+(isU?"u":"l")+'" style="'+(isU?"background:"+def.bg+";border-color:"+def.c+"66":"")+'" '+(isU?"onclick=\"showPk('"+latest.id+"')\"":"")+'>'+pkSVG(type,56,!isU,isU&&latest?latest.deco:"none")+'<span class="pk-lbl" style="color:'+(isU?def.c:"#bbb")+'">'+(isU?def.n.replace("皮克敏",""):"???")+'</span>'+(isU&&owned.length>1?'<span style="position:absolute;bottom:3px;right:5px;font-size:8px;font-weight:900;color:'+def.c+'">x'+owned.length+'</span>':"")+(isU&&latest&&latest.rare?'<span style="position:absolute;top:3px;right:4px;font-size:10px">⭐</span>':"")+'</div>';}).join("");var allPk=S.pk.length?'<div style="font-size:12px;font-weight:700;color:#6a8f6b;margin:14px 12px 8px">全部伙伴 ('+S.pk.length+'只)</div><div class="pk-grid" style="margin:0 12px 12px">'+[...S.pk].reverse().map(function(p){var def=PKI[p.type]||PKI.blue;var de=DECOS.find(function(x){return x.id===p.deco;})||DECOS[0];return '<div class="pk-cell u" style="background:'+def.bg+';border-color:'+def.c+'55" onclick="showPk(\''+p.id+'\')">'+pkSVG(p.type,44,false,p.deco)+'<span class="pk-lbl" style="color:'+def.c+'">'+def.n.replace("皮克敏","")+(de.e?" "+de.e:"")+'</span><span style="font-size:8px;color:#6a8f6b">'+p.dateLabel+'</span>'+(p.rare?'<span style="position:absolute;top:2px;right:3px;font-size:9px">⭐</span>':"")+'</div>';}).join("")+'</div>':"";el.innerHTML='<div style="text-align:center;padding:14px 12px 6px"><h2 style="font-size:17px;font-weight:900;color:#1b2e1c">📖 伙伴图鉴</h2><div style="font-size:11px;color:#6a8f6b;margin-top:3px">已收集 <b style="color:#2e7d32">'+S.pk.length+'</b> 只 · 解锁 '+ut.size+' / '+PKT.length+' 种</div><div style="height:5px;background:#c8e6c9;border-radius:3px;overflow:hidden;margin:8px 0 0"><div style="height:100%;background:linear-gradient(90deg,#4caf50,#1b5e20);border-radius:3px;width:'+pct+'%"></div></div></div>'+(nm?'<div style="margin:8px 12px 0;background:#fffde7;border:1px solid #f9a825;border-radius:12px;padding:8px 12px;font-size:12px;color:#f57f17;text-align:center">🌟 再坚持 <b>'+(nm-streak)+'</b> 天，解锁稀有皮克敏！</div>':"")+(todayPks.length&&S.saved?'<div style="margin:8px 12px 0;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:12px;padding:8px 12px;font-size:12px;color:#2e7d32;text-align:center;font-weight:700">今天解锁了 '+todayPks.length+' 只新伙伴 🎉</div>':"")+'<div style="font-size:12px;font-weight:700;color:#6a8f6b;margin:12px 12px 8px">基础皮克敏</div><div class="pk-grid" style="margin:0 12px 4px">'+basicGrid+'</div>'+allPk+(S.pk.length===0?'<div style="text-align:center;padding:24px;color:#6a8f6b;font-size:13px"><div style="font-size:44px;margin-bottom:8px;animation:floaty 2s ease-in-out infinite">🌱</div>完成今日日记，解锁第一只皮克敏！</div>':"")+'<div class="card"><div style="font-size:13px;font-weight:700;margin-bottom:10px">📖 解锁方式</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px 10px">'+[["🔴","红","心情很棒"],["🟡","黄","心情开心"],["🔵","蓝","心情还好"],["⚪","白","心情一般"],["🟣","紫","心情有点难"],["🪨","岩石","写今日发现"],["🦋","羽翅","随机出现"],["🧊","冰冻","随机出现"],["⭐","金星","连续7天"],["🌈","彩虹","连续14天"],["👑","王冠","连续30天"]].map(function(r){return '<div style="display:flex;align-items:center;gap:5px"><span style="font-size:15px">'+r[0]+'</span><div><div style="font-size:11px;font-weight:700;color:#1b2e1c">'+r[1]+'</div><div style="font-size:10px;color:#6a8f6b">'+r[2]+'</div></div></div>';}).join("")+'</div></div>';}
+function showPk(id){var pk=S.pk.find(function(p){return String(p.id)===String(id);});if(!pk)return;var def=PKI[pk.type]||PKI.blue;var de=DECOS.find(function(x){return x.id===pk.deco;})||DECOS[0];document.getElementById("pkBig").innerHTML=pkSVG(pk.type,90,false,pk.deco);document.getElementById("pkN").textContent=pk.rn||(de.e?"戴"+de.e+"的"+def.n:def.n);document.getElementById("pkDt").textContent=pk.dateLabel+" 获得";document.getElementById("pkDs").textContent=pk.rare?"连续打卡才会出现的稀有伙伴！感谢你的坚持 🌟":def.desc+(de.e?" 头上戴着 "+de.e+"，超可爱 🌸":"");document.getElementById("pkOv").classList.add("on");}
+function closePk(){document.getElementById("pkOv").classList.remove("on");}
+function ekw(texts){var f={};texts.forEach(function(t){(t||"").split(/[\s\uff0c\u3002\uff01\uff1f\u3001,.!?\n]+/).forEach(function(w){if(w.length>=2&&!/^[\u7684\u4e86\u5728\u6709\u662f\u4e5f\u90fd\u5f88\u548c\u5c31\u8981\u53bb\u4f46\u8fd8\u80fd\u4f1a\u6765\u8fd9\u90a3\u5230\u628a\u8ba9\u4e0d\u6ca1\u4eca\u5929\u660e\u5929\u53ef\u4ee5\u611f\u8c22]+$/.test(w))f[w]=(f[w]||0)+1;});});return Object.entries(f).sort(function(a,b){return b[1]-a[1];}).slice(0,16);}
+function rStats(){var el=document.getElementById("pg-stats");var tot=S.hist.length,streak=calcStreak();var thisM=S.hist.filter(function(e){return e.date.startsWith(new Date().toISOString().slice(0,7));}).length;var mc={};S.hist.forEach(function(e){if(e.mood)mc[e.mood]=(mc[e.mood]||0)+1;});var maxM=Math.max.apply(null,Object.values(mc).concat([1]));var mBars=MOODS.map(function(m){var cnt=mc[m.id]||0;return '<div class="brow"><span class="blbl">'+m.l+'</span><div class="bbg"><div class="bfill" style="width:'+Math.round(cnt/maxM*100)+'%;background:'+m.c+'"></div></div><span class="bcnt">'+cnt+'</span></div>';}).join("");var months=[];for(var i=5;i>=0;i--){var d=new Date();d.setMonth(d.getMonth()-i);months.push({k:d.toISOString().slice(0,7),l:(d.getMonth()+1)+"月"});}var mC=months.map(function(m){return{k:m.k,l:m.l,c:S.hist.filter(function(e){return e.date.startsWith(m.k);}).length};});var maxC=Math.max.apply(null,mC.map(function(m){return m.c;}).concat([1]));var bars=mC.map(function(m){return '<div class="bwrap"><div class="bbar" style="height:'+Math.max(m.c/maxC*56,3)+'px;background:'+(m.c?"#4caf50":"#c8e6c9")+'"></div><div class="bblb">'+m.l+'</div></div>';}).join("");var allT=[];S.hist.forEach(function(e){allT=allT.concat(e.g||[],e.im||[],[e.af||""]);});var kws=ekw(allT);var kwH=kws.length?kws.map(function(w){return '<div class="kwtag">'+esc(w[0])+'<span style="color:#6a8f6b;font-size:10px;margin-left:3px">('+w[1]+')</span></div>';}).join(""):'<span style="font-size:12px;color:#6a8f6b">还没有足够的记录</span>';var totD=S.hist.reduce(function(a,e){return a+(e.disc||[]).length;},0);el.innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 12px"><div class="sbox"><div class="snum">'+streak+'</div><div style="font-size:12px;color:#6a8f6b;margin-top:2px">🔥 连续打卡</div></div><div class="sbox"><div class="snum">'+tot+'</div><div style="font-size:12px;color:#6a8f6b;margin-top:2px">📓 总记录</div></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 12px"><div class="sbox"><div class="snum" style="font-size:24px">'+thisM+'</div><div style="font-size:12px;color:#6a8f6b;margin-top:2px">📅 本月记录</div></div><div class="sbox"><div class="snum" style="font-size:24px">'+totD+'</div><div style="font-size:12px;color:#6a8f6b;margin-top:2px">🔭 今日发现</div></div></div><div class="card"><div style="font-size:14px;font-weight:700;margin-bottom:10px">📆 每月完成情况</div><div class="bchart">'+bars+'</div></div><div class="card"><div style="font-size:14px;font-weight:700;margin-bottom:10px">🌸 心情分布</div>'+(tot?mBars:'<div style="color:#6a8f6b;font-size:12px;text-align:center;padding:8px">还没有记录哦～</div>')+'</div><div class="card"><div style="font-size:14px;font-weight:700;margin-bottom:4px">🔤 高频关键词</div><div style="font-size:11px;color:#6a8f6b;margin-bottom:8px">来自你的日记内容</div><div class="kw">'+kwH+'</div></div>';}
+var notifTimer=null;
+function schedNotif(){if(notifTimer)clearTimeout(notifTimer);var now=new Date(),t=new Date();t.setHours(22,0,0,0);if(t<=now)t.setDate(t.getDate()+1);notifTimer=setTimeout(function(){if(LS.get("j321_notif")&&typeof Notification!=="undefined"&&Notification.permission==="granted"&&!S.hist.find(function(e){return e.date===todayKey();}))new Notification("321 日记 🌸",{body:"今天还没有打卡哦，花几分钟写下今天吧 🌱"});schedNotif();},t-now);}
+function rRemind(){var el=document.getElementById("pg-remind");var ne=LS.get("j321_notif")||false;var nSt=!("Notification"in window)?"⚠️ 浏览器不支持通知":ne&&typeof Notification!=="undefined"&&Notification.permission==="granted"?"✅ 已开启，每天晚上 10:00 提醒":ne&&typeof Notification!=="undefined"&&Notification.permission==="denied"?"⚠️ 通知权限被拒绝，请在系统设置中开启":"每天晚上 10:00 提醒你写日记 🌸";el.innerHTML='<div style="text-align:center;padding:24px 16px 16px"><div style="font-size:52px;margin-bottom:8px;animation:floaty 2s ease-in-out infinite">🔔</div><h2 style="font-size:18px;font-weight:900;color:#1b2e1c;margin-bottom:6px">每日提醒</h2><div style="font-size:13px;color:#6a8f6b">养成每天记录的好习惯</div></div><div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><div><div style="font-size:15px;font-weight:700">开启每日提醒</div><div style="font-size:12px;color:#6a8f6b;margin-top:2px">每天晚上 10:00</div></div><button class="tog '+(ne?"on":"")+'" id="ntog" onclick="toggleN()"></button></div><div style="font-size:12px;color:#6a8f6b;padding:10px;background:#e8f5e9;border-radius:10px;line-height:1.8;border:1px solid #c8e6c9">'+nSt+'</div></div><div class="card"><div style="font-size:13px;font-weight:700;margin-bottom:8px">💡 使用说明</div><div style="font-size:12px;color:#6a8f6b;line-height:2">• 首次开启需要允许通知权限<br>• 如果当天已经打卡，不会发送提醒<br>• 建议将此页面添加到桌面使用</div></div>';}
+function toggleN(){if(!("Notification"in window)){alert("浏览器不支持通知");return;}var ne=LS.get("j321_notif")||false;if(!ne){Notification.requestPermission().then(function(p){if(p==="granted"){LS.set("j321_notif",true);schedNotif();}rRemind();});}else{LS.set("j321_notif",false);if(notifTimer)clearTimeout(notifTimer);rRemind();}}
+grassFlowers();loadAll();rHome();
+</script>
+</body>
+</html>
